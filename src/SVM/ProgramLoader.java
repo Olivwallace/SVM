@@ -25,7 +25,13 @@ public class ProgramLoader {
     public void load() throws BytecodeSytaxError {
         for(int lineCount = 0; lineCount < bytecode.size(); lineCount++){
 
-            String[] args = bytecode.get(lineCount).split("\\s+");
+            String line = bytecode.get(lineCount);
+
+            // Remove comentários
+            line = line.replaceAll("#.*", "").trim();
+
+            // Obtem argumentos
+            String[] args = line.split("\\s+");
 
             // Se linha vazia continua para próxima
             if(args.length == 0 || args[0].isEmpty()) continue;
@@ -45,16 +51,21 @@ public class ProgramLoader {
             // Captura Instrução da Linha
             loadInstruction(args, lineCount);
         }
+
+        // Se o último elemento não finalizar operação, por segurança adiciona Halt.
+        if(instructions.get(instructions.size() - 1).opCode != OpCode.HALT){
+            instructions.add(new Instruction(OpCode.HALT, instructions.size()));
+        }
     }
 
     private void loadLabel(String[] args, Integer lineCount, OpLabel type) throws BytecodeSytaxError {
         if (type == OpLabel.InstructionLabel && args.length != 2)
-            throw  new BytecodeSytaxError("Uso incorreto de instrução LABEL, na linha: " + lineCount);
+            throw  new BytecodeSytaxError("Uso incorreto de instrucao \"LABEL\" na linha: " + lineCount);
 
         String label = (type == OpLabel.InstructionLabel) ? args[1] : args[0].substring(0, (args[0].length() - 1));
 
         if(label.isEmpty()) throw new BytecodeSytaxError("Label vazio na linha: " + lineCount);
-        if(labels.containsKey(label)) throw new BytecodeSytaxError("Label \"" + label + "\" já declarada, linha: " + lineCount);
+        if(labels.containsKey(label)) throw new BytecodeSytaxError("Label \"" + label + "\" ja declarada na linha: " + lineCount);
 
         labels.put(label, instructions.size());
     }
@@ -67,7 +78,7 @@ public class ProgramLoader {
         try {
             opCode = OpCode.valueOf(args[0]);
         } catch (IllegalArgumentException e) {
-            throw  new BytecodeSytaxError("Comando \"" + args[0] + "\" inválido na linha: " + lineCount);
+            throw  new BytecodeSytaxError("Comando \"" + args[0] + "\" invalido na linha: " + lineCount);
         }
 
         // Obtem Argumentos
@@ -81,7 +92,7 @@ public class ProgramLoader {
         switch (opCode){
             case PUSH:
                 if(argument == null || argument.type != ArgType.NUMBER)
-                    throw new BytecodeSytaxError("PUSH requer um valor em sua chamada na linha: " + lineCount);
+                    throw new BytecodeSytaxError("\"PUSH\" requer um valor em sua chamada na linha: " + lineCount);
                 instructions.add(new Instruction(opCode, argument, lineCount));
                 break;
 
@@ -112,14 +123,14 @@ public class ProgramLoader {
             case PRINT:
             case READ:
                 if(argument != null)
-                    throw new BytecodeSytaxError("\"" + opCode + "\" não aceita argumentos em sua chamada na linha: " + lineCount);
+                    throw new BytecodeSytaxError("\"" + opCode + "\" nao aceita argumentos em sua chamada na linha: " + lineCount);
                 instructions.add( new Instruction(opCode, lineCount));
                 break;
 
             case STORE:
             case LOAD:
                 if(argument == null || argument.type != ArgType.IDENTIFIER)
-                    throw new BytecodeSytaxError("\"" + opCode + " requer uma indentificador válido em sua chamada na linha: " + lineCount);
+                    throw new BytecodeSytaxError("\"" + opCode + " requer uma indentificador valido em sua chamada na linha: " + lineCount);
                 instructions.add(new Instruction(opCode, argument, lineCount));
                 break;
         }
@@ -140,7 +151,7 @@ public class ProgramLoader {
             return new OpArgument(ArgType.IDENTIFIER, raw);
         }
 
-        throw new BytecodeSytaxError("Argumento \"" + raw  + "\" é inválido, na linha: " + line);
+        throw new BytecodeSytaxError("Argumento \"" + raw  + "\" eh invalido, na linha: " + line);
     }
 
 }

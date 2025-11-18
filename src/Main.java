@@ -24,7 +24,7 @@ public class Main {
             StackVM svm = new StackVM(loader.instructions, loader.labels);
 
             // Ativar trace para depuração (opcional)
-            // svm.toggleTrace();
+         //   svm.toggleTrace();
 
             svm.run();
 
@@ -34,7 +34,7 @@ public class Main {
             System.exit(1);
 
         } catch (StackVMException e) { // Erros detectados pelo SVM.StackVM (Fase de Execução)
-            System.err.println("--- ERRO DE EXECUÇÃO DA VM ---");
+            System.err.println("--- ERRO DE EXECUCAO DA VM ---");
             System.err.println(e.getMessage());
             System.exit(1);
 

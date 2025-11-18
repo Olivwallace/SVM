@@ -7,10 +7,7 @@ import Enums.JumpType;
 import Enums.OpCode;
 import Exceptions.StackVMException;
 import IO.IO;
-import Interfaces.BinaryOp;
-import Interfaces.PopStackOp;
-import Interfaces.PushSourceOp;
-import Interfaces.UnaryOp;
+import Interfaces.*;
 
 public class StackVM {
 
@@ -51,12 +48,12 @@ public class StackVM {
                     offendingLine = instructions.get(lastInstruction).sourceLine;
                 }
 
-                throw new StackVMException("Acesso ilegal à memória causado pela instrução na linha: " + offendingLine);
+                throw new StackVMException("Acesso ilegal a memoria causado pela instrucao na linha: " + offendingLine);
             }
 
             Instruction inst = instructions.get(pc);
 
-            if (trace) System.out.println("Linha " + inst.sourceLine + "PC= "+ pc + " -> " + inst);
+            if (trace) System.out.println("Linha: " + inst.sourceLine + " | PC = " + pc + " -> " + inst.toString());
 
             lastInstruction = pc;
 
@@ -86,7 +83,7 @@ public class StackVM {
             case DIV:
                 executeBinaryOp((a, b) -> {
                     if (b == 0)
-                        throw new StackVMException("Divisão por zero na linha: " +  inst.sourceLine);
+                        throw new StackVMException("Divisao por zero na linha: " +  inst.sourceLine);
                     return a / b;
                 }, op);
                 break;
@@ -107,7 +104,7 @@ public class StackVM {
 
             case LOAD: executePushSourceOp(() -> {
                 if (!memory.containsKey(arg.raw))
-                    throw new StackVMException("Variável " + arg.raw + " não inicializada na linha: " + inst.sourceLine);
+                    throw new StackVMException("Variavel " + arg.raw + " nao inicializada na linha: " + inst.sourceLine);
                 return memory.get(arg.raw);
             });
             break;
@@ -126,7 +123,7 @@ public class StackVM {
             case RET: executePopStackOp((addr) -> pc = addr, op); break;
 
             // ------------ IO
-            case PRINT: executePopStackOp((a) -> IO.write(a), op); break;
+            case PRINT: executePrintStackOp((a) -> IO.write(a), op); break;
             case READ:
                 executePushSourceOp(() -> {
                     try {
@@ -139,11 +136,19 @@ public class StackVM {
             // ------------ HALT
             case HALT: isRunning = false; break;
             default:
-                throw new StackVMException("Opcode não implementado: " + op);
+                throw new StackVMException("Opcode nao implementado: " + op);
         }
     }
 
     // --------------- Blocos de Operação Com A Pilha
+
+    private void executePrintStackOp(PrintStackOp printStackOp, OpCode opCode) throws StackVMException {
+        try {
+            executePopStackOp((value) -> printStackOp.apply(String.valueOf(value)), opCode);
+        } catch (StackVMException e) {
+            printStackOp.apply("");
+        }
+    }
 
     private void executePushSourceOp(PushSourceOp pushSourceOp) throws  StackVMException {
         Integer value = pushSourceOp.get();
@@ -190,7 +195,7 @@ public class StackVM {
 
     private void ensureStack(int needed, OpCode op) throws StackVMException {
         if (stack.size() < needed)
-            throw new StackVMException("Stack underflow: " + op + " requer " + needed + " operandos, mas só existem " + stack.size());
+            throw new StackVMException("Stack underflow: " + op + " requer " + needed + " operandos, mas so existem " + stack.size());
     }
 
     private int resolveJump(OpArgument arg) throws StackVMException {
@@ -202,10 +207,10 @@ public class StackVM {
         // IDENTIFIER → label
         if (arg.type == ArgType.IDENTIFIER) {
             if (!labels.containsKey(arg.raw))
-                throw new StackVMException("UnknowLabel: Label " + arg.raw + " não encontrada.");
+                throw new StackVMException("UnknowLabel: Label \"" + arg.raw + "\" nao encontrada.");
             return labels.get(arg.raw);
         }
 
-        throw new StackVMException("Argumento inválido para jump: " + arg.raw);
+        throw new StackVMException("Argumento invalido para jump: " + arg.raw);
     }
 }

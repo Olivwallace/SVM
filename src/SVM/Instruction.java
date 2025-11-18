@@ -20,4 +20,12 @@ public class Instruction {
         this.sourceLine = sourceLine;
     }
 
+    @Override
+    public String toString() {
+        if (opArgument != null) {
+            return "\"" + opCode + "\" " + opArgument.raw;
+        } else {
+            return "\"" + opCode + "\"";
+        }
+    }
 }
