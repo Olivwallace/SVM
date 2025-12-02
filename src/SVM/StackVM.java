@@ -144,8 +144,9 @@ public class StackVM {
 
     private void executePrintStackOp(PrintStackOp printStackOp, OpCode opCode) throws StackVMException {
         try {
-            executePopStackOp((value) -> printStackOp.apply(String.valueOf(value)), opCode);
-        } catch (StackVMException e) {
+            Integer a = stack.peek();
+            printStackOp.apply(String.valueOf(a));
+        } catch (NullPointerException e) {
             printStackOp.apply("");
         }
     }
