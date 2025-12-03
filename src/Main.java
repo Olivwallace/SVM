@@ -1,5 +1,8 @@
 import Exceptions.BytecodeSytaxError;
+import Exceptions.OptimizationException;
 import Exceptions.StackVMException;
+import SVM.BytecodeOptimizer;
+import SVM.OptimizationResult;
 import SVM.ProgramLoader;
 import IO.*;
 import SVM.StackVM;
@@ -23,8 +26,12 @@ public class Main {
 
             StackVM svm = new StackVM(loader.instructions, loader.labels);
 
+//            BytecodeOptimizer optimizer = new BytecodeOptimizer(loader.instructions,loader.labels);
+//            OptimizationResult result = optimizer.optimaze();
+//            StackVM svm = new StackVM(result.getInstructions(), result.getLabels());
+
             // Ativar trace para depuração (opcional)
-         //   svm.toggleTrace();
+//            svm.toggleTrace();
 
             svm.run();
 
@@ -32,12 +39,14 @@ public class Main {
             System.err.println("--- ERRO DE SINTAXE DO BYTECODE ---");
             System.err.println(e.getMessage());
             System.exit(1);
-
         } catch (StackVMException e) { // Erros detectados pelo SVM.StackVM (Fase de Execução)
             System.err.println("--- ERRO DE EXECUCAO DA VM ---");
             System.err.println(e.getMessage());
             System.exit(1);
-
+        } catch (OptimizationException e) { // Erros detectados pelo SVM.StackVM (Fase de Execução)
+            System.err.println("--- ERRO DE OTIMIZACAO ---");
+            System.err.println(e.getMessage());
+            System.exit(1);
         } catch (Exception e) { // Outros erros (como I/O de arquivo)
             System.err.println("--- ERRO INESPERADO ---");
             System.err.println("Ocorreu um erro: " + e.getMessage());

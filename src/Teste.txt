@@ -1,20 +1,92 @@
-CALL MAIN_START
-HALT
+# ============== INICIO DO PROGRAMA DE TESTE ==============
+# Os PUSHes no início (V0, V1) servem como valores de entrada que seriam otimizados
+# se fossem usados como constantes. Aqui, são apenas um setup.
+PUSH 100
+STORE V0
+PUSH 50
+STORE V1
 
-MAIN_START:
+# --- TESTE 1: OTIMIZAÇÃO BÁSICA (SEQUENCIAL) ---
+# Cálculo: R1 = (10 + 5) * 2 - (3 * 2) = 30 - 6 = 24
+# Otimizável: 10 PUSH/POP/ADD/MUL/SUB -> PUSH 24
+
+PUSH 10
+PUSH 5
+ADD             # 15
+PUSH 2
+MUL             # 30
 PUSH 3
-PUSH 4
-STORE b
-STORE a
-CALL ADD_INICIO
-PUSH 0
-STORE r
-RET
-
-ADD_INICIO:
-LOAD a
-LOAD b
-ADD
+PUSH 2
+MUL             # 6
+SUB             # 24
 PRINT
-POP
-RET
+STORE R1
+
+# --- TESTE 2: FRONTEIRA DE BLOCO BÁSICO (APÓS LABEL) ---
+# Este bloco deve ser otimizado para PUSH 100, mas o LABEL não deve ser removido.
+# Cálculo: R2 = 50 * 2 = 100
+
+LABEL TESTE_A
+PUSH 50
+PUSH 2
+MUL             # 100
+PRINT
+STORE R2
+
+# --- TESTE 3: CÁLCULOS LÓGICOS E DIV/MOD ---
+# Cálculo: R3 = (17 / 5) * (8 MOD 3) = 3 * 2 = 6
+# Divisão Inteira: 17 / 5 = 3
+# Módulo: 8 MOD 3 = 2
+
+PUSH 17
+PUSH 5
+DIV             # 3
+PUSH 8
+PUSH 3
+MOD             # 2
+MUL             # 6
+PRINT
+STORE R3
+
+# --- TESTE 4: COMPARAÇÕES (LÓGICO) ---
+# Cálculo: R4 = (10 EQ 10) E (5 LT 4) = 1 AND 0 = 0 (usando MUL para AND)
+
+# 10 EQ 10
+PUSH 10
+PUSH 10
+EQ              # 1 (TRUE)
+PRINT
+
+# 5 LT 4
+PUSH 5
+PUSH 4
+LT              # 0 (FALSE)
+PRINT
+
+# Multiplicação (AND lógico): 1 * 0 = 0
+MUL             # 0
+STORE R4
+
+# --- TESTE 5: OTIMIZAÇÃO MÚLTIPLA E JMP (SEGURANÇA) ---
+# Otimização deve ocorrer dentro do bloco, mas o otimizador não pode
+# remover a instrução no índice 'i+1' ou 'i+2' se ela for o alvo do JMP (o que não é o caso aqui).
+
+PUSH 1
+JMP FIM_LOOP    # Salto incondicional (Otimizador não deve tocar nisso)
+
+LABEL INACESSIVEL # Este LABEL é inalcançável (após JMP), mas não deve ser removido.
+PUSH 5
+PUSH 5
+ADD             # Otimizável para PUSH 10, mas nunca executado
+PRINT
+
+# --- TESTE 6: LOOP INFINITO (Verifica se o JMP será removido pela Otimização de Código Morto) ---
+# A instrução HALT deve ser removida pela otimização.
+
+LABEL LOOP_INF
+PUSH 1
+JMP LOOP_INF
+
+# --- FIM DO PROGRAMA ---
+LABEL FIM_LOOP
+HALT

@@ -76,28 +76,32 @@ public class StackVM {
             case POP: executePopStackOp((value) -> {}, op); break;
 
             // ------------ Aritmética (via executeBinaryOp)
-            case ADD: executeBinaryOp((a, b) -> a + b, op); break;
-            case SUB: executeBinaryOp((a, b) -> a - b, op); break;
-            case MUL: executeBinaryOp((a, b) -> a * b, op); break;
+            case ADD: executeBinaryOp(ConstantEvaluator::add, op); break;
+            case SUB: executeBinaryOp(ConstantEvaluator::sub, op); break;
+            case MUL: executeBinaryOp(ConstantEvaluator::mul, op); break;
 
             case DIV:
                 executeBinaryOp((a, b) -> {
                     if (b == 0)
                         throw new StackVMException("Divisao por zero na linha: " +  inst.sourceLine);
-                    return a / b;
+                    return ConstantEvaluator.div(a,b);
                 }, op);
                 break;
 
-            case MOD: executeBinaryOp((a, b) -> a % b, op); break;
+            case MOD: executeBinaryOp((a, b) -> {
+                if (b == 0)
+                    throw new StackVMException("Aplicando mod por zero na linha: " + inst.sourceLine);
+                return ConstantEvaluator.mod(a, b);
+            }, op); break;
 
             // ------------ Boolean
-            case NEG: executeUnaryOp(a -> -a, op); break;
-            case EQ:  executeBinaryOp((a, b) -> a.equals(b) ? 1 : 0, op); break;
-            case NEQ: executeBinaryOp((a, b) -> !a.equals(b) ? 1 : 0, op); break;
-            case LT:  executeBinaryOp((a, b) -> a <  b ? 1 : 0, op); break;
-            case GT:  executeBinaryOp((a, b) -> a >  b ? 1 : 0, op); break;
-            case LE:  executeBinaryOp((a, b) -> a <= b ? 1 : 0, op); break;
-            case GE:  executeBinaryOp((a, b) -> a >= b ? 1 : 0, op); break;
+            case NEG: executeUnaryOp(ConstantEvaluator::neg, op); break;
+            case EQ:  executeBinaryOp(ConstantEvaluator::eq, op); break;
+            case NEQ: executeBinaryOp(ConstantEvaluator::neq, op); break;
+            case LT:  executeBinaryOp(ConstantEvaluator::lt, op); break;
+            case GT:  executeBinaryOp(ConstantEvaluator::gt, op); break;
+            case LE:  executeBinaryOp(ConstantEvaluator::le, op); break;
+            case GE:  executeBinaryOp(ConstantEvaluator::ge, op); break;
 
             // ------------ Memória
             case STORE: executePopStackOp((value) -> memory.put(arg.raw, value), op); break;
@@ -143,10 +147,10 @@ public class StackVM {
     // --------------- Blocos de Operação Com A Pilha
 
     private void executePrintStackOp(PrintStackOp printStackOp, OpCode opCode) throws StackVMException {
-        try {
-            Integer a = stack.peek();
+        Integer a = stack.peek();
+        if (a != null) {
             printStackOp.apply(String.valueOf(a));
-        } catch (NullPointerException e) {
+        } else {
             printStackOp.apply("");
         }
     }
